@@ -29,6 +29,13 @@
             {
               "client_id": "630839774463-cs9br24m29vkheao42r1v7gto59j223b.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "630839774463-epd6923rlqc3igqc5h7ekje0ceggrcue.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.tripx"
+              }
             }
           ]
         }

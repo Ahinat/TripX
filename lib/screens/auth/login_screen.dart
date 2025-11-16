@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:email_validator/email_validator.dart';
 import '../../providers/auth_provider.dart';
+import '../home/home_screen.dart';
 import 'signup_screen.dart';
+import 'forgot_password_screen.dart'; // ADDED
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -26,20 +28,29 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _handleLogin() async {
     if (_formKey.currentState!.validate()) {
-      final authProvider = context.read<AuthProvider>();
-      authProvider.clearError();
+      final auth = context.read<AuthProvider>();
+      auth.clearError();
 
-      final success = await authProvider.signIn(
+      final ok = await auth.signIn(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
 
-      if (!success && mounted) {
+      if (!ok && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(authProvider.errorMessage ?? 'Login failed'),
+            content: Text(auth.errorMessage ?? 'Login failed'),
             backgroundColor: Colors.red,
           ),
+        );
+        return;
+      }
+
+      if (ok && mounted) {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
+              (route) => false,
         );
       }
     }
@@ -150,15 +161,15 @@ class _LoginScreenState extends State<LoginScreen> {
 
                       const SizedBox(height: 12),
 
-                      // Forgot Password
+                      // Forgot Password - UPDATED
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(
                           onPressed: () {
-                            // TODO: Implement forgot password
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Forgot password feature coming soon'),
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const ForgotPasswordScreen(),
                               ),
                             );
                           },
