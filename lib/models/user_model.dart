@@ -22,17 +22,29 @@ class UserModel {
       DocumentSnapshot<Map<String, Object?>> doc) {
     final data = doc.data()!;
 
+    final createdAtRaw = data['createdAt'];
+
+    DateTime createdAt;
+    if (createdAtRaw is Timestamp) {
+      createdAt = createdAtRaw.toDate();
+    } else if (createdAtRaw is String) {
+      createdAt = DateTime.parse(createdAtRaw);
+    } else {
+      createdAt = DateTime.now();
+    }
+
     return UserModel(
       uid: data['uid'] as String,
       email: data['email'] as String,
       displayName: data['displayName'] as String?,
       photoUrl: data['photoUrl'] as String?,
-      createdAt: (data['createdAt'] as Timestamp).toDate(),
+      createdAt: createdAt,
       friends: data['friends'] != null
           ? List<String>.from(data['friends'] as List)
-          : null,  // NEW FIELD
+          : null,
     );
   }
+
 
   // ---- Write To Firestore ----
   Map<String, Object?> toFirestore() {
