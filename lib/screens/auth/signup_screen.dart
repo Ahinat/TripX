@@ -1,9 +1,9 @@
 import 'package:email_validator/email_validator.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
+import '../home/home_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -41,18 +41,28 @@ class _SignupScreenState extends State<SignupScreen> {
         displayName: _nameController.text.trim(),
       );
 
-      if (success && mounted) {
-        Navigator.pop(context); // Go back to login or home
-      } else if (mounted) {
+      if (!success && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(authProvider.errorMessage ?? 'Signup failed'),
             backgroundColor: Colors.red,
           ),
         );
+        return;
+      }
+
+      if (success && mounted) {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
+              (route) => false,
+        );
       }
     }
   }
+
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -271,7 +281,7 @@ class _SignupScreenState extends State<SignupScreen> {
                           );
                         },
                       ),
-                    ],
+                  ],
                   ),
                 ),
 

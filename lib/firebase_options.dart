@@ -13,11 +13,14 @@ import 'package:flutter/foundation.dart'
 /// await Firebase.initializeApp(
 ///   options: DefaultFirebaseOptions.currentPlatform,
 /// );
-
+/// ```
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      return web;
+      throw UnsupportedError(
+        'DefaultFirebaseOptions have not been configured for web - '
+        'you can reconfigure this by running the FlutterFire CLI again.',
+      );
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
@@ -25,9 +28,15 @@ class DefaultFirebaseOptions {
       case TargetPlatform.iOS:
         return ios;
       case TargetPlatform.macOS:
-        return macos;
+        throw UnsupportedError(
+          'DefaultFirebaseOptions have not been configured for macos - '
+          'you can reconfigure this by running the FlutterFire CLI again.',
+        );
       case TargetPlatform.windows:
-        return windows;
+        throw UnsupportedError(
+          'DefaultFirebaseOptions have not been configured for windows - '
+          'you can reconfigure this by running the FlutterFire CLI again.',
+        );
       case TargetPlatform.linux:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for linux - '
@@ -39,16 +48,6 @@ class DefaultFirebaseOptions {
         );
     }
   }
-
-  static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyCdUL8Jeeesn-4jTnzisov03670D83iuoM',
-    appId: '1:630839774463:web:e50d945a6f19aeb3bc10ca',
-    messagingSenderId: '630839774463',
-    projectId: 'tripx-91358',
-    authDomain: 'tripx-91358.firebaseapp.com',
-    storageBucket: 'tripx-91358.firebasestorage.app',
-    measurementId: 'G-0YXQW9GM5Q',
-  );
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyBS8WCylnTc639O8Ufyo3RqMy-L2DIWxcc',
@@ -66,25 +65,5 @@ class DefaultFirebaseOptions {
     storageBucket: 'tripx-91358.firebasestorage.app',
     iosClientId: '630839774463-epd6923rlqc3igqc5h7ekje0ceggrcue.apps.googleusercontent.com',
     iosBundleId: 'com.example.tripx',
-  );
-
-  static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'AIzaSyCRhZHTlBZ6rogn1Hrc56j7iLCb0O6EySY',
-    appId: '1:630839774463:ios:966af88e830ad858bc10ca',
-    messagingSenderId: '630839774463',
-    projectId: 'tripx-91358',
-    storageBucket: 'tripx-91358.firebasestorage.app',
-    iosClientId: '630839774463-epd6923rlqc3igqc5h7ekje0ceggrcue.apps.googleusercontent.com',
-    iosBundleId: 'com.example.tripx',
-  );
-
-  static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'AIzaSyCdUL8Jeeesn-4jTnzisov03670D83iuoM',
-    appId: '1:630839774463:web:f3221a490cdb3ebdbc10ca',
-    messagingSenderId: '630839774463',
-    projectId: 'tripx-91358',
-    authDomain: 'tripx-91358.firebaseapp.com',
-    storageBucket: 'tripx-91358.firebasestorage.app',
-    measurementId: 'G-PZQE93KSFC',
   );
 }

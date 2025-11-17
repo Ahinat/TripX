@@ -1,9 +1,12 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 class UserModel {
   final String uid;
   final String email;
   final String? displayName;
   final String? photoUrl;
   final DateTime createdAt;
+  final List<String>? friends;  // NEW FIELD
 
   UserModel({
     required this.uid,
@@ -11,25 +14,35 @@ class UserModel {
     this.displayName,
     this.photoUrl,
     required this.createdAt,
+    this.friends,  // NEW PARAMETER
   });
 
-  factory UserModel.fromMap(Map map) {
+  // ---- Read From Firestore ----
+  factory UserModel.fromFirestore(
+      DocumentSnapshot<Map<String, Object?>> doc) {
+    final data = doc.data()!;
+
     return UserModel(
-      uid: map['uid'] ?? '',
-      email: map['email'] ?? '',
-      displayName: map['displayName'],
-      photoUrl: map['photoUrl'],
-      createdAt: DateTime.parse(map['createdAt']),
+      uid: data['uid'] as String,
+      email: data['email'] as String,
+      displayName: data['displayName'] as String?,
+      photoUrl: data['photoUrl'] as String?,
+      createdAt: (data['createdAt'] as Timestamp).toDate(),
+      friends: data['friends'] != null
+          ? List<String>.from(data['friends'] as List)
+          : null,  // NEW FIELD
     );
   }
 
-  Map<String, dynamic> toMap() {
+  // ---- Write To Firestore ----
+  Map<String, Object?> toFirestore() {
     return {
       'uid': uid,
       'email': email,
       'displayName': displayName,
       'photoUrl': photoUrl,
-      'createdAt': createdAt.toIso8601String(),
+      'createdAt': Timestamp.fromDate(createdAt),
+      'friends': friends ?? [],  // NEW FIELD
     };
   }
 }

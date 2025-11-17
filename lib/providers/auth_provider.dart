@@ -4,6 +4,7 @@ import '../services/auth_service.dart';
 
 class AuthProvider with ChangeNotifier {
   final AuthService _authService = AuthService();
+
   UserModel? _user;
   bool _isLoading = false;
   String? _errorMessage;
@@ -13,8 +14,8 @@ class AuthProvider with ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isAuthenticated => _user != null;
 
-  // Sign up
-  Future signUp({
+  // ===================== SIGN UP =====================
+  Future<bool> signUp({
     required String email,
     required String password,
     String? displayName,
@@ -24,24 +25,33 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      _user = await _authService.signUpWithEmail(
+      // Use only the result of signUpWithEmail, no extra Firestore read
+      final userModel = await _authService.signUpWithEmail(
         email: email,
         password: password,
         displayName: displayName,
       );
-      _isLoading = false;
-      notifyListeners();
-      return _user != null;
+
+      if (userModel != null) {
+        _user = userModel;
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      } else {
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
     } catch (e) {
-      _errorMessage = _getErrorMessage(e.toString());
+      _errorMessage = _mapError(e.toString());
       _isLoading = false;
       notifyListeners();
       return false;
     }
   }
 
-  // Sign in
-  Future signIn({
+  // ===================== SIGN IN =====================
+  Future<bool> signIn({
     required String email,
     required String password,
   }) async {
@@ -50,38 +60,51 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      _user = await _authService.signInWithEmail(
+      final userModel = await _authService.signInWithEmail(
         email: email,
         password: password,
       );
-      _isLoading = false;
-      notifyListeners();
-      return _user != null;
+
+      if (userModel != null) {
+        _user = userModel;
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      } else {
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
     } catch (e) {
-      _errorMessage = _getErrorMessage(e.toString());
+      _errorMessage = _mapError(e.toString());
       _isLoading = false;
       notifyListeners();
       return false;
     }
   }
 
-  // Sign out
-  Future signOut() async {
+  // ===================== SIGN OUT =====================
+  Future<void> signOut() async {
     await _authService.signOut();
     _user = null;
     notifyListeners();
   }
 
-  // Check auth state
-  Future checkAuthState() async {
+  // ===================== CHECK AUTH ON START =====================
+  Future<void> checkAuthState() async {
     final currentUser = _authService.currentUser;
     if (currentUser != null) {
-      _user = await _authService.getUserData(currentUser.uid);
-      notifyListeners();
+      // This uses the typed getUserData from AuthService
+      final userModel = await _authService.getUserData(currentUser.uid);
+      if (userModel != null) {
+        _user = userModel;
+        notifyListeners();
+      }
     }
   }
 
-  String _getErrorMessage(String error) {
+  // ===================== ERROR MAPPING =====================
+  String _mapError(String error) {
     if (error.contains('email-already-in-use')) {
       return 'This email is already registered';
     } else if (error.contains('invalid-email')) {
