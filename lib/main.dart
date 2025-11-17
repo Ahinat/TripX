@@ -78,11 +78,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.flight_takeoff,
-                size: 80,
-                color: Theme.of(context).colorScheme.primary,
-              ),
+              Image.asset('assets/TripX_Logo.png', height: 100),
               const SizedBox(height: 24),
               const CircularProgressIndicator(),
               const SizedBox(height: 16),
@@ -91,7 +87,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.primary,
+                  color: Color(0xFFE5AC28),
                 ),
               ),
             ],
