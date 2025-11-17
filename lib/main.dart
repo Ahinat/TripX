@@ -32,7 +32,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AuthProvider()),
       ],
       child: MaterialApp(
-        title: 'Travel Planner',
+        title: 'TripX',
         theme: AppTheme.lightTheme,
         home: const AuthWrapper(),
         debugShowCheckedModeBanner: false,
@@ -87,7 +87,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
               const CircularProgressIndicator(),
               const SizedBox(height: 16),
               Text(
-                'Travel Planner',
+                'TripX',
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
