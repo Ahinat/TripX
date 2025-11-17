@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
@@ -51,10 +52,7 @@ class AuthProvider with ChangeNotifier {
   }
 
   // ===================== SIGN IN =====================
-  Future<bool> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<bool> signIn({required String email, required String password}) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -94,6 +92,11 @@ class AuthProvider with ChangeNotifier {
   Future<void> checkAuthState() async {
     final currentUser = _authService.currentUser;
     if (currentUser != null) {
+      // print("✅ User is logged in");
+      // print("UID: ${currentUser.uid}");
+      // print("Email: ${currentUser.email}");
+      // print("Phone: ${currentUser.phoneNumber}");
+      // print("Provider data:");
       // This uses the typed getUserData from AuthService
       final userModel = await _authService.getUserData(currentUser.uid);
       if (userModel != null) {
@@ -102,6 +105,34 @@ class AuthProvider with ChangeNotifier {
       }
     }
   }
+
+  // Future<void> checkAuthState() async {
+  //   User? user = FirebaseAuth.instance.currentUser;
+
+  //   print("🔍 Checking Auth State...");
+  //   print("User: $user");
+
+  //   if (user != null) {
+  //     print("✅ User is logged in");
+  //     print("UID: ${user.uid}");
+  //     print("Email: ${user.email}");
+  //     print("Phone: ${user.phoneNumber}");
+  //     print("Provider data:");
+  //     for (var provider in user.providerData) {
+  //       print(" - Provider ID: ${provider.providerId}");
+  //       print(" - UID: ${provider.uid}");
+  //       print(" - Email: ${provider.email}");
+  //       print(" - Display Name: ${provider.displayName}");
+  //     }
+
+  //     isAuthenticated = true;
+  //   } else {
+  //     print("❌ No authenticated user");
+  //     isAuthenticated = false;
+  //   }
+
+  //   notifyListeners();
+  // }
 
   // ===================== ERROR MAPPING =====================
   String _mapError(String error) {

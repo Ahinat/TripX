@@ -28,9 +28,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
-      ],
+      providers: [ChangeNotifierProvider(create: (_) => AuthProvider())],
       child: MaterialApp(
         title: 'Travel Planner',
         theme: AppTheme.lightTheme,
@@ -57,16 +55,46 @@ class _AuthWrapperState extends State<AuthWrapper> {
     _checkAuthState();
   }
 
-  Future<void> _checkAuthState() async {
-    // Check if user is already logged in
-    await Future.delayed(const Duration(milliseconds: 500)); // Small delay for smoother UX
+  // Future<void> _checkAuthState() async {
+  //   // Check if user is already logged in
+  //   await Future.delayed(
+  //     const Duration(milliseconds: 500),
+  //   ); // Small delay for smoother UX
 
-    if (mounted) {
-      await context.read<AuthProvider>().checkAuthState();
-      setState(() {
-        _isCheckingAuth = false;
-      });
+  //   if (mounted) {
+  //     await context.read<AuthProvider>().checkAuthState();
+  //     setState(() {
+  //       _isCheckingAuth = false;
+  //     });
+  //   }
+  // }
+
+  Future<void> checkAuthState() async {
+    User? user = FirebaseAuth.instance.currentUser;
+
+    print("🔍 Checking Auth State...");
+    print("User: $user");
+
+    if (user != null) {
+      print("✅ User is logged in");
+      print("UID: ${user.uid}");
+      print("Email: ${user.email}");
+      print("Phone: ${user.phoneNumber}");
+      print("Provider data:");
+      for (var provider in user.providerData) {
+        print(" - Provider ID: ${provider.providerId}");
+        print(" - UID: ${provider.uid}");
+        print(" - Email: ${provider.email}");
+        print(" - Display Name: ${provider.displayName}");
+      }
+
+      isAuthenticated = true;
+    } else {
+      print("❌ No authenticated user");
+      isAuthenticated = false;
     }
+
+    notifyListeners();
   }
 
   @override
