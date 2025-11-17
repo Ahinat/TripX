@@ -30,7 +30,7 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [ChangeNotifierProvider(create: (_) => AuthProvider())],
       child: MaterialApp(
-        title: 'TripX',
+        title: 'Travel Planner',
         theme: AppTheme.lightTheme,
         home: const AuthWrapper(),
         debugShowCheckedModeBanner: false,
@@ -55,46 +55,18 @@ class _AuthWrapperState extends State<AuthWrapper> {
     _checkAuthState();
   }
 
-  // Future<void> _checkAuthState() async {
-  //   // Check if user is already logged in
-  //   await Future.delayed(
-  //     const Duration(milliseconds: 500),
-  //   ); // Small delay for smoother UX
+  Future<void> _checkAuthState() async {
+    // Check if user is already logged in
+    await Future.delayed(
+      const Duration(milliseconds: 500),
+    ); // Small delay for smoother UX
 
-  //   if (mounted) {
-  //     await context.read<AuthProvider>().checkAuthState();
-  //     setState(() {
-  //       _isCheckingAuth = false;
-  //     });
-  //   }
-  // }
-
-  Future<void> checkAuthState() async {
-    User? user = FirebaseAuth.instance.currentUser;
-
-    print("🔍 Checking Auth State...");
-    print("User: $user");
-
-    if (user != null) {
-      print("✅ User is logged in");
-      print("UID: ${user.uid}");
-      print("Email: ${user.email}");
-      print("Phone: ${user.phoneNumber}");
-      print("Provider data:");
-      for (var provider in user.providerData) {
-        print(" - Provider ID: ${provider.providerId}");
-        print(" - UID: ${provider.uid}");
-        print(" - Email: ${provider.email}");
-        print(" - Display Name: ${provider.displayName}");
-      }
-
-      isAuthenticated = true;
-    } else {
-      print("❌ No authenticated user");
-      isAuthenticated = false;
+    if (mounted) {
+      await context.read<AuthProvider>().checkAuthState();
+      setState(() {
+        _isCheckingAuth = false;
+      });
     }
-
-    notifyListeners();
   }
 
   @override
@@ -106,16 +78,20 @@ class _AuthWrapperState extends State<AuthWrapper> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Image.asset('assets/TripX_Logo.png', height: 100),
+              Icon(
+                Icons.flight_takeoff,
+                size: 80,
+                color: Theme.of(context).colorScheme.primary,
+              ),
               const SizedBox(height: 24),
               const CircularProgressIndicator(),
               const SizedBox(height: 16),
               Text(
-                'TripX',
+                'Travel Planner',
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFFE5AC28),
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
             ],

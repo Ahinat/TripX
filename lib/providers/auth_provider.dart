@@ -92,11 +92,11 @@ class AuthProvider with ChangeNotifier {
   Future<void> checkAuthState() async {
     final currentUser = _authService.currentUser;
     if (currentUser != null) {
-      // print("✅ User is logged in");
-      // print("UID: ${currentUser.uid}");
-      // print("Email: ${currentUser.email}");
-      // print("Phone: ${currentUser.phoneNumber}");
-      // print("Provider data:");
+      print("✅ User is logged in");
+      print("UID: ${currentUser.uid}");
+      print("Email: ${currentUser.email}");
+      print("Phone: ${currentUser.phoneNumber}");
+      print("Provider data:");
       // This uses the typed getUserData from AuthService
       final userModel = await _authService.getUserData(currentUser.uid);
       if (userModel != null) {
