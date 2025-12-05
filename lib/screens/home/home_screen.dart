@@ -1,11 +1,18 @@
+import 'dart:convert';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import '../../providers/auth_provider.dart';
 import '../auth/login_screen.dart';
+
 import '../friends/search_users_screen.dart';
 import '../friends/friend_requests_screen.dart';
 import '../friends/friends_list_screen.dart';
 import '../chat/chats_list_screen.dart';
+import '../suggest/suggestion_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -17,44 +24,73 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
-  final List<Widget> _screens = const [
-    DashboardTab(),
-    FriendsListScreen(),
-    ChatsListScreen(),
-    ProfileTab(),
-  ];
+  List<Map<String, dynamic>> newsfeedPlaces = [];
+
+  @override
+  void initState() {
+    super.initState();
+    loadPlaces();
+  }
+
+  Future<void> loadPlaces() async {
+    try {
+      final data = await rootBundle.loadString("assets/data/places.json");
+      final List jsonList = jsonDecode(data);
+
+      jsonList.shuffle(Random());
+
+      setState(() {
+        newsfeedPlaces = List<Map<String, dynamic>>.from(jsonList);
+      });
+    } catch (e) {
+      print("ERROR LOADING JSON: $e");
+    }
+  }
+
+  Widget _getScreen() {
+    switch (_selectedIndex) {
+      case 0:
+        return DashboardTab(newsfeed: newsfeedPlaces);
+      case 1:
+        return SuggestionScreen(allPlaces: newsfeedPlaces);
+      case 2:
+        return const FriendsListScreen();
+      case 3:
+        return const ChatsListScreen();
+      default:
+        return DashboardTab(newsfeed: newsfeedPlaces);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _screens[_selectedIndex],
+      body: _getScreen(),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) {
-          setState(() {
-            _selectedIndex = index;
-          });
+          setState(() => _selectedIndex = index);
         },
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home),
-            label: 'Home',
+            label: "Home",
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.lightbulb_outline),
+            selectedIcon: Icon(Icons.lightbulb),
+            label: "Suggest",
           ),
           NavigationDestination(
             icon: Icon(Icons.people_outline),
             selectedIcon: Icon(Icons.people),
-            label: 'Friends',
+            label: "Friends",
           ),
           NavigationDestination(
             icon: Icon(Icons.chat_bubble_outline),
             selectedIcon: Icon(Icons.chat_bubble),
-            label: 'Chats',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profile',
+            label: "Chats",
           ),
         ],
       ),
@@ -62,9 +98,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-// Dashboard Tab
 class DashboardTab extends StatelessWidget {
-  const DashboardTab({super.key});
+  final List<Map<String, dynamic>> newsfeed;
+
+  const DashboardTab({super.key, required this.newsfeed});
 
   @override
   Widget build(BuildContext context) {
@@ -73,20 +110,24 @@ class DashboardTab extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-            'TripX',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w900,
-              color: Color(0xFF005E53),
-            ),
+          'TripX',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w900,
+            color: Color(0xFF005E53),
+          ),
         ),
+
+        // TOP RIGHT BUTTONS (Find, Requests, Profile)
         actions: [
           IconButton(
             icon: const Icon(Icons.search),
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const SearchUsersScreen()),
+                MaterialPageRoute(
+                  builder: (context) => const SearchUsersScreen(),
+                ),
               );
             },
           ),
@@ -95,173 +136,142 @@ class DashboardTab extends StatelessWidget {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const FriendRequestsScreen()),
+                MaterialPageRoute(
+                  builder: (context) => const FriendRequestsScreen(),
+                ),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.person_outline),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const ProfileTab()),
               );
             },
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Welcome Card
-              Card(
-                elevation: 2,
-                child: Padding(
-                  padding: const EdgeInsets.all(20.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Welcome back,',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        authProvider.user?.displayName ?? authProvider.user?.email ?? '',
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
+
+      body:
+          newsfeed.isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Card(
+                        elevation: 2,
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                "Welcome back,",
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                authProvider.user?.displayName ??
+                                    authProvider.user?.email ??
+                                    '',
+                                style: Theme.of(context).textTheme.headlineSmall
+                                    ?.copyWith(fontWeight: FontWeight.bold),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                "Explore beautiful places across Bangladesh!",
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(color: Colors.grey[600]),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Start planning your next adventure!',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Colors.grey[600],
+                    ),
+                  ),
+
+                  // NEWSFEED LIST
+                  SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final place = newsfeed[index];
+
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              // Quick Actions
-              Text(
-                'Quick Actions',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                mainAxisSpacing: 16,
-                crossAxisSpacing: 16,
-                childAspectRatio: 1.3,
-                children: [
-                  _QuickActionCard(
-                    icon: Icons.search,
-                    title: 'Find Friends',
-                    color: Colors.blue,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => const SearchUsersScreen()),
+                        child: Card(
+                          elevation: 3,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ClipRRect(
+                                borderRadius: const BorderRadius.only(
+                                  topLeft: Radius.circular(12),
+                                  topRight: Radius.circular(12),
+                                ),
+                                child: Image.asset(
+                                  place["image"] ?? "assets/images/default.jpg",
+                                  height: 180,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    print("IMAGE ERROR → ${place["image"]}");
+                                    return Container(
+                                      height: 180,
+                                      color: Colors.grey[300],
+                                      child: const Center(
+                                        child: Icon(
+                                          Icons.broken_image,
+                                          size: 40,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      place["name"],
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      place["description"],
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        color: Colors.black87,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       );
-                    },
-                  ),
-                  _QuickActionCard(
-                    icon: Icons.person_add,
-                    title: 'Friend Requests',
-                    color: Colors.orange,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => const FriendRequestsScreen()),
-                      );
-                    },
-                  ),
-                  _QuickActionCard(
-                    icon: Icons.people,
-                    title: 'My Friends',
-                    color: Colors.green,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => const FriendsListScreen()),
-                      );
-                    },
-                  ),
-                  _QuickActionCard(
-                    icon: Icons.chat,
-                    title: 'Messages',
-                    color: Colors.purple,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => const ChatsListScreen()),
-                      );
-                    },
+                    }, childCount: newsfeed.length),
                   ),
                 ],
               ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
 
-class _QuickActionCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _QuickActionCard({
-    required this.icon,
-    required this.title,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      elevation: 2,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, size: 32, color: color),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// Profile Tab
 class ProfileTab extends StatelessWidget {
   const ProfileTab({super.key});
 
@@ -270,9 +280,7 @@ class ProfileTab extends StatelessWidget {
     final authProvider = context.watch<AuthProvider>();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profile'),
-      ),
+      appBar: AppBar(title: const Text('Profile')),
       body: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
@@ -283,7 +291,9 @@ class ProfileTab extends StatelessWidget {
                 radius: 50,
                 backgroundColor: Theme.of(context).colorScheme.primary,
                 child: Text(
-                  (authProvider.user?.displayName ?? authProvider.user?.email ?? 'U')
+                  (authProvider.user?.displayName ??
+                          authProvider.user?.email ??
+                          'U')
                       .substring(0, 1)
                       .toUpperCase(),
                   style: const TextStyle(fontSize: 40, color: Colors.white),
@@ -299,65 +309,70 @@ class ProfileTab extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 authProvider.user?.email ?? '',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Colors.grey[600],
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: Colors.grey[600]),
               ),
               const SizedBox(height: 32),
               ListTile(
                 leading: const Icon(Icons.settings),
                 title: const Text('Settings'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  // TODO: Navigate to settings
-                },
+                onTap: () {},
               ),
               ListTile(
                 leading: const Icon(Icons.help_outline),
                 title: const Text('Help & Support'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  // TODO: Navigate to help
-                },
+                onTap: () {},
               ),
               ListTile(
                 leading: const Icon(Icons.info_outline),
                 title: const Text('About'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  // TODO: Navigate to about
-                },
+                onTap: () {},
               ),
               const SizedBox(height: 16),
               ListTile(
                 leading: const Icon(Icons.logout, color: Colors.red),
-                title: const Text('Logout', style: TextStyle(color: Colors.red)),
+                title: const Text(
+                  'Logout',
+                  style: TextStyle(color: Colors.red),
+                ),
                 onTap: () async {
                   final confirm = await showDialog<bool>(
                     context: context,
-                    builder: (context) => AlertDialog(
-                      title: const Text('Logout'),
-                      content: const Text('Are you sure you want to logout?'),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: const Text('Cancel'),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.pushAndRemoveUntil(
-                            context,
-                            MaterialPageRoute(builder: (_) => const LoginScreen()),
-                            (route) => false,
+                    builder:
+                        (context) => AlertDialog(
+                          title: const Text('Logout'),
+                          content: const Text(
+                            'Are you sure you want to logout?',
                           ),
-                          child: const Text('Logout', style: TextStyle(color: Colors.red)),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, false),
+                              child: const Text('Cancel'),
+                            ),
+                            TextButton(
+                              onPressed:
+                                  () => Navigator.pushAndRemoveUntil(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => const LoginScreen(),
+                                    ),
+                                    (route) => false,
+                                  ),
+                              child: const Text(
+                                'Logout',
+                                style: TextStyle(color: Colors.red),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
                   );
 
                   if (confirm == true && context.mounted) {
                     await context.read<AuthProvider>().signOut();
-                    // Navigation happens automatically via AuthWrapper in main.dart
                   }
                 },
               ),

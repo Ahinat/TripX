@@ -38,7 +38,7 @@ android {
 
     defaultConfig {
         applicationId "com.example.trip_x"
-        minSdk 23
+        minSdkVersion flutter.minSdkVersion
         targetSdk 34
         versionCode flutterVersionCode
         versionName flutterVersionName
