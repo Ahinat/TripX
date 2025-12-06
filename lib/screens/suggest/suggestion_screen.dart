@@ -165,7 +165,7 @@ class _SuggestionScreenState extends State<SuggestionScreen> {
             ),
             const SizedBox(height: 20),
             DropdownButtonFormField<String>(
-              value: selectedDivision,
+              initialValue: selectedDivision,
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
                 labelText: "Select Division",

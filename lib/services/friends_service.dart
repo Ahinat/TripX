@@ -16,7 +16,7 @@ class FriendsService {
       QuerySnapshot<Map<String, dynamic>> emailSnapshot = await _firestore
           .collection('users')
           .where('email', isGreaterThanOrEqualTo: queryLower)
-          .where('email', isLessThan: queryLower + 'z')
+          .where('email', isLessThan: '${queryLower}z')
           .limit(10)
           .get();
 
@@ -24,7 +24,7 @@ class FriendsService {
       QuerySnapshot<Map<String, dynamic>> nameSnapshot = await _firestore
           .collection('users')
           .where('displayName', isGreaterThanOrEqualTo: query)
-          .where('displayName', isLessThan: query + 'z')
+          .where('displayName', isLessThan: '${query}z')
           .limit(10)
           .get();
 

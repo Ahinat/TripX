@@ -109,7 +109,7 @@ class ChatService {
           print('   Data: $data');
 
           // Cast to the correct type
-          final typedDoc = doc as QueryDocumentSnapshot<Map<String, dynamic>>;
+          final typedDoc = doc;
 
           return MessageModel.fromFirestore(typedDoc);
         } catch (e) {
@@ -135,7 +135,7 @@ class ChatService {
       return snapshot.docs.map((doc) {
         try {
           // Cast to the correct type
-          final typedDoc = doc as QueryDocumentSnapshot<Map<String, dynamic>>;
+          final typedDoc = doc;
           return ChatModel.fromFirestore(typedDoc);
         } catch (e) {
           print('❌ Error parsing chat ${doc.id}: $e');
