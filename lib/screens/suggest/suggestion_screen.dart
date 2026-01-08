@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/bd_locations.dart';
+import '../../services/geocode_service.dart';
+
 class SuggestionScreen extends StatefulWidget {
   final List<Map<String, dynamic>> allPlaces;
 
@@ -14,20 +17,16 @@ class _SuggestionScreenState extends State<SuggestionScreen> {
   final TextEditingController budgetController = TextEditingController();
 
   String? selectedDivision;
+  String? selectedDistrict;
+  bool isLoading = false;
 
   List<Map<String, dynamic>> suggestions = [];
-  int step = 0; // 0 = off days, 1 = budget, 2 = division, 3 = results
+  int step =
+      0; // 0 = off days, 1 = budget, 2 = division, 3 = district, 4 = results
 
-  // Division weights
-  final Map<String, int> divisionWeight = {
-    "Dhaka": 0,
-    "Sylhet": 1,
-    "Rangpur": 2,
-    "Khulna": -1,
-    "Chittagong": -2,
-  };
+  final GeocodeService _geocodeService = GeocodeService();
 
-  void nextStep() {
+  Future<void> nextStep() async {
     if (step == 0 && offDayController.text.isEmpty) {
       showError("Enter off days");
       return;
@@ -43,8 +42,16 @@ class _SuggestionScreenState extends State<SuggestionScreen> {
       return;
     }
 
-    if (step == 2) {
-      generateSuggestions();
+    if (step == 3 && selectedDistrict == null) {
+      showError("Select a district");
+      return;
+    }
+
+    if (step == 3) {
+      await generateSuggestions();
+      if (!mounted) return;
+      setState(() => step = 4);
+      return;
     }
 
     setState(() => step++);
@@ -54,49 +61,87 @@ class _SuggestionScreenState extends State<SuggestionScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  // ---------------- ML MODEL WITH DIVISION DISTANCE ----------------
-  void generateSuggestions() {
+  // ---------------- DISTANCE & COST LOGIC ----------------
+  Future<void> generateSuggestions() async {
     final int? offDays = int.tryParse(offDayController.text);
     final int? budget = int.tryParse(budgetController.text);
+    final String? homeDistrict = selectedDistrict;
 
-    if (offDays == null || budget == null || selectedDivision == null) return;
+    if (offDays == null || budget == null || homeDistrict == null) return;
 
-    int userW = divisionWeight[selectedDivision]!;
+    setState(() {
+      isLoading = true;
+      suggestions = [];
+    });
 
-    List<Map<String, dynamic>> ranked = [];
+    final Coordinate? homeCoord = await _geocodeService
+        .getCoordinatesForDistrict(homeDistrict);
+    if (!mounted) return;
+
+    if (homeCoord == null) {
+      setState(() => isLoading = false);
+      showError("Couldn't locate $homeDistrict");
+      return;
+    }
+
+    final List<Map<String, dynamic>> ranked = [];
 
     for (var place in widget.allPlaces) {
+      final placeDistrict = place["district"] as String?;
+      if (placeDistrict == null) continue;
+
+      final Coordinate? placeCoord = await _geocodeService
+          .getCoordinatesForDistrict(placeDistrict);
+      if (placeCoord == null) continue;
+
+      final double distanceKm = _geocodeService.distanceInKm(
+        homeCoord,
+        placeCoord,
+      );
+
+      // Cost & time buffers derived from actual distance.
+      final int baseCost = place["estimated_cost"] as int;
+      final double baseMin = (place["min_days"] as num).toDouble();
+      final double baseMax = (place["max_days"] as num).toDouble();
+
+      final int travelCost = (distanceKm * 15).round(); // ~15 BDT per km.
+      final int adjustedCost = baseCost + travelCost;
+      final double travelBufferDays = (distanceKm / 350).clamp(0, 5);
+      final double adjustedMinDays = baseMin + travelBufferDays;
+      final double adjustedMaxDays = baseMax + travelBufferDays;
+
       int score = 0;
-      int placeW = divisionWeight[place["division"]] ?? 0;
-      int distance = (placeW - userW).abs();
-
-      // ML adaptation
-      int baseCost = place["estimated_cost"];
-      double baseMin = place["min_days"].toDouble();
-      double baseMax = place["max_days"].toDouble();
-
-      int adjustedCost = baseCost + (distance * 800);
-      double adjustedMinDays = baseMin + (distance * 0.5);
-      double adjustedMaxDays = baseMax + (distance * 0.5);
-
-      // Scoring logic
       if (offDays >= adjustedMinDays && offDays <= adjustedMaxDays) score += 3;
       if (budget >= adjustedCost) score += 3;
+      if (distanceKm <= 150) {
+        score += 2;
+      } else if (distanceKm <= 350) {
+        score += 1;
+      }
 
       if (score > 0) {
         ranked.add({
           ...place,
           "adjusted_cost": adjustedCost,
-          "adjusted_min": adjustedMinDays.toStringAsFixed(1),
-          "adjusted_max": adjustedMaxDays.toStringAsFixed(1),
+          "adjusted_min": adjustedMinDays,
+          "adjusted_max": adjustedMaxDays,
+          "distance_km": distanceKm,
           "score": score,
         });
       }
     }
 
-    ranked.sort((a, b) => b["score"].compareTo(a["score"]));
+    ranked.sort((a, b) {
+      final int scoreCmp = b["score"].compareTo(a["score"]);
+      if (scoreCmp != 0) return scoreCmp;
+      return (a["distance_km"] as double).compareTo(b["distance_km"] as double);
+    });
 
-    suggestions = ranked;
+    if (!mounted) return;
+    setState(() {
+      suggestions = ranked;
+      isLoading = false;
+    });
   }
 
   // ------------------ DYNAMIC QUESTION UI ------------------
@@ -171,12 +216,50 @@ class _SuggestionScreenState extends State<SuggestionScreen> {
                 labelText: "Select Division",
               ),
               items:
-                  divisionWeight.keys
+                  kBdDivisions
                       .map((d) => DropdownMenuItem(value: d, child: Text(d)))
                       .toList(),
               onChanged: (val) {
-                setState(() => selectedDivision = val);
+                setState(() {
+                  selectedDivision = val;
+                  selectedDistrict = null;
+                });
               },
+            ),
+            const SizedBox(height: 20),
+            nextButton("Next"),
+          ],
+        ),
+      );
+    }
+
+    if (step == 3) {
+      final districts =
+          selectedDivision != null
+              ? kBdDivisionToDistricts[selectedDivision] ?? []
+              : <String>[];
+
+      return fadeSlide(
+        Column(
+          key: const ValueKey(3),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              "Which district are you from?",
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 20),
+            DropdownButtonFormField<String>(
+              value: selectedDistrict,
+              decoration: const InputDecoration(
+                border: OutlineInputBorder(),
+                labelText: "Select District",
+              ),
+              items:
+                  districts
+                      .map((d) => DropdownMenuItem(value: d, child: Text(d)))
+                      .toList(),
+              onChanged: (val) => setState(() => selectedDistrict = val),
             ),
             const SizedBox(height: 20),
             nextButton("Show Suggestions"),
@@ -190,7 +273,17 @@ class _SuggestionScreenState extends State<SuggestionScreen> {
 
   Widget nextButton(String text) => SizedBox(
     width: double.infinity,
-    child: ElevatedButton(onPressed: nextStep, child: Text(text)),
+    child: ElevatedButton(
+      onPressed: isLoading ? null : () => nextStep(),
+      child:
+          isLoading
+              ? const SizedBox(
+                height: 20,
+                width: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+              : Text(text),
+    ),
   );
 
   Widget fadeSlide(Widget child) {
@@ -214,7 +307,13 @@ class _SuggestionScreenState extends State<SuggestionScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ElevatedButton(
-          onPressed: () => setState(() => step = 0),
+          onPressed:
+              () => setState(() {
+                step = 0;
+                selectedDivision = null;
+                selectedDistrict = null;
+                suggestions = [];
+              }),
           child: const Text("Re-adjust Filters"),
         ),
         const SizedBox(height: 20),
@@ -265,13 +364,25 @@ class _SuggestionScreenState extends State<SuggestionScreen> {
                               ),
                             ),
                             Text(
-                              "Recommended Days: ${place["adjusted_min"]} Days",
+                              "Recommended Days: ${(place["adjusted_min"] as double).toStringAsFixed(1)} Days",
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              "Max Days: ${(place["adjusted_max"] as double).toStringAsFixed(1)} Days",
                               style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                             Text(
                               "Location: ${place["district"]}",
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              "Distance: ${(place["distance_km"] as double).toStringAsFixed(1)} km",
                               style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                               ),
@@ -295,8 +406,15 @@ class _SuggestionScreenState extends State<SuggestionScreen> {
       appBar: AppBar(title: const Text("Trip Suggestion")),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        child: step < 3 ? getQuestionUI() : getSuggestionUI(),
+        child: step < 4 ? getQuestionUI() : getSuggestionUI(),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    offDayController.dispose();
+    budgetController.dispose();
+    super.dispose();
   }
 }

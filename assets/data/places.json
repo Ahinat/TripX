@@ -172,7 +172,7 @@
     "min_days": 1,
     "max_days": 2,
     "type": "forest",
-    "image": "assets/images/lawachara_national_park.jpg",
+    "image": "assets/images/lawachora_national_park.jpg",
     "description": "Reserved forest famous for wildlife and natural beauty."
   },
   {
@@ -271,7 +271,7 @@
     "min_days": 1,
     "max_days": 1,
     "type": "historical",
-    "image": "assets/images/ahsan_manjil.jpg",
+    "image": "assets/images/ahsan_majil.jpg",
     "description": "Pink Palace and museum located by the Buriganga river."
   },
   {
