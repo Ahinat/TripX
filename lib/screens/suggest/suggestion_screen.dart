@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/bd_locations.dart';
 import '../../services/geocode_service.dart';
+import '../../providers/booked_places_provider.dart';
 
 class SuggestionScreen extends StatefulWidget {
   final List<Map<String, dynamic>> allPlaces;
@@ -386,6 +388,43 @@ class _SuggestionScreenState extends State<SuggestionScreen> {
                               style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                               ),
+                            ),
+                            const SizedBox(height: 12),
+                            Consumer<BookedPlacesProvider>(
+                              builder: (context, bookedProvider, child) {
+                                final isBooked = bookedProvider.isBooked(
+                                  place['name'],
+                                );
+                                return SizedBox(
+                                  width: double.infinity,
+                                  child: ElevatedButton.icon(
+                                    onPressed: () {
+                                      bookedProvider.toggleBooking(
+                                        place['name'],
+                                      );
+                                    },
+                                    icon: Icon(
+                                      isBooked
+                                          ? Icons.bookmark
+                                          : Icons.bookmark_border,
+                                    ),
+                                    label: Text(isBooked ? 'Booked' : 'Book'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor:
+                                          isBooked
+                                              ? Colors.green
+                                              : const Color(0xFF005E53),
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
                           ],
                         ),
